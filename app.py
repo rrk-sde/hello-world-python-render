@@ -261,6 +261,7 @@ def main():
 app = Flask(__name__)
 
 @app.route("/")
+@app.route("/healthz")
 def health():
     return "Running", 200
 

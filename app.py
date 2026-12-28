@@ -7,6 +7,7 @@ Changes from v3:
   - Optional max_rounds cap via constant
   - Auto-retry on transient failures
 """
+import os
 import requests, time, uuid, random, json, sys, base64
 from pathlib import Path
 import threading
@@ -87,17 +88,25 @@ def login_new():
 
 def login_or_reuse():
     global TOKEN
+    env_token = os.environ.get("TOKEN")
+    if env_token:
+        TOKEN = env_token.strip()
+        h = api("GET", "home/", auth=True)
+        if h and h.get("member"):
+            print(f"[+] using env token: {h['member'].get('phone_masked')}")
+            return True
+        print("[!] env TOKEN is invalid or expired")
+        return False
+
     s = load_state()
     if s.get("token"):
-        print(f"[i] saved session: +91...{s.get('phone', '????')[-4:]}")
-        # AUTO: reuse saved token by default (no prompt)
         TOKEN = s["token"]
         h = api("GET", "home/", auth=True)
         if h and h.get("member"):
             print(f"[+] reusing: {h['member'].get('phone_masked')}")
             return True
-        print("[!] saved token invalid - new login needed")
-    return login_new()
+    print("[!] No valid token found (interactive login disabled on Render)")
+    return False
 
 # ---------- stats ----------
 def gen_stats():

@@ -9,6 +9,8 @@ Changes from v3:
 """
 import requests, time, uuid, random, json, sys, base64
 from pathlib import Path
+import threading
+from flask import Flask
 
 BASE   = "https://api.famepilot.com/loyalty/public/"
 DOMAIN = "rewards.naturalicecreams.in"
@@ -247,5 +249,14 @@ def main():
         print("\n[i] manual stop (Ctrl+C)")
     print_summary(scores)
 
-if __name__ == "__main__":
-    main()
+app = Flask(__name__)
+
+@app.route("/")
+def health():
+    return "Running", 200
+
+def start_background():
+    t = threading.Thread(target=main, daemon=True)
+    t.start()
+
+start_background()

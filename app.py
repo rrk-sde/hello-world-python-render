@@ -282,10 +282,25 @@ def healthz():
 
 _started = False
 
-def start_worker():
-    global _started
-    if not _started:
-        _started = True
-        threading.Thread(target=main, daemon=True).start()
+_started = False
+_lock = threading.Lock()
 
-start_worker()
+def run_main():
+    print("[i] worker thread started")
+    try:
+        main()
+    except SystemExit as e:
+        print(f"[!] worker exited: {e}")
+    except Exception as e:
+        print(f"[!] worker crashed: {e}")
+
+def ensure_worker():
+    global _started
+    with _lock:
+        if not _started:
+            _started = True
+            threading.Thread(target=run_main, daemon=True).start()
+
+@app.before_request
+def _boot():
+    ensure_worker()

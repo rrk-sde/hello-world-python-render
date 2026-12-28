@@ -279,3 +279,13 @@ def index():
 @app.route("/healthz")
 def healthz():
     return "OK", 200
+
+_started = False
+
+def start_worker():
+    global _started
+    if not _started:
+        _started = True
+        threading.Thread(target=main, daemon=True).start()
+
+start_worker()

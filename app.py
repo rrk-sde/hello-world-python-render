@@ -13,6 +13,17 @@ from pathlib import Path
 import threading
 from flask import Flask
 
+from collections import deque
+from flask import Flask, Response
+
+LOGS = deque(maxlen=100)
+_orig_print = print
+
+def print(*args, **kwargs):
+    LOGS.append(" ".join(str(a) for a in args))
+    kwargs.setdefault("flush", True)
+    _orig_print(*args, **kwargs)
+
 BASE   = "https://api.famepilot.com/loyalty/public/"
 DOMAIN = "rewards.naturalicecreams.in"
 ORIGIN = "https://rewards.naturalicecreams.in"
@@ -261,12 +272,10 @@ def main():
 app = Flask(__name__)
 
 @app.route("/")
+def index():
+    body = "\n".join(LOGS) or "Running (waiting for first log)..."
+    return Response(body, mimetype="text/plain")
+
 @app.route("/healthz")
-def health():
-    return "Running", 200
-
-def start_background():
-    t = threading.Thread(target=main, daemon=True)
-    t.start()
-
-start_background()
+def healthz():
+    return "OK", 200
